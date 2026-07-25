@@ -3,6 +3,7 @@ require("dotenv").config();
 const crypto = require("crypto");
 const express = require("express");
 const { sendEvent } = require("./discord");
+const RobloxGroupManager = require("./groupManager");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -29,6 +30,15 @@ function validSecret(candidate) {
   const b = Buffer.from(SHARED_SECRET);
   // timingSafeEqual throws on length mismatch, so length-check first.
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Lazily created so the relay still boots without Roblox credentials — the
+// group client is only needed by /rank, and its constructor throws if the
+// ROBLOX_COOKIE / ROBLOX_GROUP_ID env vars are missing.
+let groupManager;
+function getGroupManager() {
+  if (!groupManager) groupManager = new RobloxGroupManager();
+  return groupManager;
 }
 
 /** Liveness probe for uptime checks / load balancers. */
@@ -60,6 +70,33 @@ app.post("/event", async (req, res) => {
   }
 
   res.status(200).json({ message: "Event received successfully" });
+});
+
+/**
+ * Set a group member's rank via the Roblox group API. The game can't do this
+ * itself, so it posts here and the relay performs the change with the group's
+ * .ROBLOSECURITY cookie.
+ *
+ * Expected JSON body: { secret, userId, rank }
+ * Responds 403 on a bad secret, 400 on missing fields, 502 on an API failure.
+ */
+app.post("/rank", async (req, res) => {
+  const { secret, userId, rank } = req.body ?? {};
+
+  if (!validSecret(secret)) {
+    return res.status(403).json({ error: "Forbidden Access" });
+  }
+  if (userId === undefined || rank === undefined) {
+    return res.status(400).json({ error: "Missing required fields: userId, rank" });
+  }
+
+  try {
+    await getGroupManager().setRank(userId, rank);
+    res.json({ message: "Rank updated" });
+  } catch (err) {
+    console.error("Rank update failed:", err.message);
+    res.status(502).json({ error: "Rank update failed" });
+  }
 });
 
 app.listen(PORT, () => console.log(`RbxRelay listening on port ${PORT}`));

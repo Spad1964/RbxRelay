@@ -78,6 +78,31 @@ class RobloxGroupManager {
   async acceptJoinRequest(userId) {
     await this.#request("post", `/groups/${this.groupId}/join-requests/users/${userId}`);
   }
+
+  /**
+   * List the group's roles (each has `id`, `name`, `rank`, `memberCount`).
+   *
+   * @returns {Promise<Array<{id: number, name: string, rank: number, memberCount: number}>>}
+   */
+  async getRoles() {
+    const { data } = await this.#request("get", `/groups/${this.groupId}/roles`);
+    return data.roles;
+  }
+
+  /**
+   * Set a group member's rank. Resolves the rank number to its role id, then
+   * assigns it. The user must already be a member of the group.
+   *
+   * @param {(string|number)} userId  Roblox user id to re-rank.
+   * @param {(string|number)} rank    Target rank number (0-255).
+   * @returns {Promise<void>}
+   * @throws {Error} If no role with that rank exists in the group.
+   */
+  async setRank(userId, rank) {
+    const role = (await this.getRoles()).find((r) => r.rank === Number(rank));
+    if (!role) throw new Error(`No role with rank ${rank} in group ${this.groupId}`);
+    await this.#request("patch", `/groups/${this.groupId}/users/${userId}`, { roleId: role.id });
+  }
 }
 
 module.exports = RobloxGroupManager;
