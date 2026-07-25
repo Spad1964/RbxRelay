@@ -65,7 +65,39 @@ Responses:
 | `400`  | Missing `action` or `userId`.               |
 | `403`  | Bad or missing `secret`.                    |
 
-Example from a Roblox game:
+### `POST /rank`
+
+Set a group member's rank via the Roblox group API. Requires `ROBLOX_COOKIE`
+and `ROBLOX_GROUP_ID` to be configured. The game can't rank users itself, so it
+posts here and the relay performs the change with the group's cookie.
+
+Request body (JSON):
+
+```json
+{
+  "secret": "your-shared-secret",
+  "userId": 123456,
+  "rank": 100
+}
+```
+
+Responses:
+
+| Status | Meaning                                          |
+| ------ | ------------------------------------------------ |
+| `200`  | Rank updated.                                    |
+| `400`  | Missing `userId` or `rank`.                      |
+| `403`  | Bad or missing `secret`.                         |
+| `502`  | Roblox API call failed (or no role of that rank).|
+
+## Roblox game examples
+
+See [`robloxScripts/`](robloxScripts/). `RankRelay.server.lua` is a complete,
+runnable example: a `!setrank <username> <rank>` chat command, gated by group
+rank, that calls `POST /rank`. Drop it in `ServerScriptService` as a **server**
+Script and enable HTTP requests in Game Settings.
+
+Minimal call from any server Script:
 
 ```lua
 local HttpService = game:GetService("HttpService")
