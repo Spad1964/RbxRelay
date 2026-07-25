@@ -106,6 +106,10 @@ It handles the Roblox CSRF-token flow automatically. Add more actions
 - **No rate limiting** is built in. If the endpoint is public, put it behind a
   reverse proxy / WAF or add `express-rate-limit`.
 
+## Documentation
+
+The documentation in this repository was generated with the assistance of a large language model (LLM). If you rely on the docs, please verify any implementation details against the source code. To report errors or suggest improvements, open an issue.
+
 ## License
 
 MIT
